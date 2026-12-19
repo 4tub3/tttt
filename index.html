@@ -312,7 +312,7 @@ To exit full screen, press esc
       let lastPointerX = 0;
       let lastPointerY = 0;
 
-      const targetCols = 66;
+      const targetCols = 92;
       const colorSaturation = 1.15;
 
       // ============================================================
@@ -506,7 +506,7 @@ To exit full screen, press esc
 
         const iw = img.naturalWidth || img.width;
         const ih = img.naturalHeight || img.height;
-        const scale = Math.min(cols / iw, (rows * 1.85) / ih) * 0.45;
+        const scale = Math.min(cols / iw, (rows * 1.85) / ih) * 0.82;
         const dw = iw * scale;
         const dh = (ih * scale) / 1.85;
         octx.drawImage(img, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
@@ -983,7 +983,13 @@ To exit full screen, press esc
           }
         } else {
           const grid = getSceneGrid(scene, cols, rows, simTime, cam);
+          const slowZoom = 1 + 0.08 * Math.sin(simTime * 0.00055);
+          ctx.save();
+          ctx.translate(W * 0.5, H * 0.5);
+          ctx.scale(slowZoom, slowZoom);
+          ctx.translate(-W * 0.5, -H * 0.5);
           renderGrid(grid, 1);
+          ctx.restore();
         }
 
         rafId = requestAnimationFrame(frame);
@@ -1087,4 +1093,4 @@ To exit full screen, press esc
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v4.html.
+Displaying ascii_menu_art_renderer-v5.html.
