@@ -1,4 +1,5 @@
 
+To exit full screen, press esc
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -505,7 +506,7 @@
 
         const iw = img.naturalWidth || img.width;
         const ih = img.naturalHeight || img.height;
-        const scale = Math.min(cols / iw, (rows * 1.85) / ih) * 0.7;
+        const scale = Math.min(cols / iw, (rows * 1.85) / ih) * 0.45;
         const dw = iw * scale;
         const dh = (ih * scale) / 1.85;
         octx.drawImage(img, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
@@ -1065,4 +1066,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v2.html.
+Displaying ascii_menu_art_renderer-v3.html.
