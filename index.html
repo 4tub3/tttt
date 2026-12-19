@@ -125,19 +125,6 @@ To exit full screen, press esc
 <body class="min-h-screen bg-black text-zinc-100 antialiased selection:bg-cyan-500/30">
   <div class="mx-auto flex w-full max-w-[480px] flex-col gap-2.5 px-3 py-3 sm:py-4">
 
-    <!-- Prominent Shop Header -->
-    <div class="mx-auto flex w-full max-w-[452px] items-center justify-between border border-white/15 bg-[#0a0d13] px-3.5 py-2.5">
-      <div class="flex items-center gap-2.5">
-        <span class="live-dot h-2.5 w-2.5 rounded-full bg-[#ff4b38]"></span>
-        <h1 class="font-mono-code m-0 text-xl font-bold tracking-[0.14em] text-white drop-shadow-[0_0_12px_rgba(255,75,56,0.65)] sm:text-2xl">
-          THE TTEOK <span class="text-[#ffbd36]">4/3</span>
-        </h1>
-      </div>
-      <span class="font-mono-code border border-[#ff4b38]/40 bg-[#ff4b38]/15 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#ff7866]">
-        OPEN
-      </span>
-    </div>
-
     <!-- 1. Compact Pure-Black ASCII Preview Canvas -->
     <div class="preview" id="previewBox" aria-label="ASCII Art Live Preview">
       <canvas id="visual"></canvas>
@@ -151,6 +138,9 @@ To exit full screen, press esc
           <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]"></span>
           <span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></span>
           <span class="h-2.5 w-2.5 rounded-full bg-[#27c93f]"></span>
+        </div>
+        <div class="font-mono-code text-sm font-bold tracking-[0.14em] text-white drop-shadow-[0_0_8px_rgba(255,75,56,0.65)]">
+          THE TTEOK <span class="text-[#ffbd36]">4/3</span>
         </div>
         <button
           id="panelToggleBtn"
@@ -347,7 +337,11 @@ To exit full screen, press esc
       ];
 
       const SCENE_CODE_SNIPPETS = {
-        0: `<span class="tok-kw">MENU</span> = {
+        0: `<span class="tok-cmt"># =============================</span>
+<span class="tok-kw">SHOP</span> = <span class="tok-cls">"THE TTEOK 4/3"</span>
+<span class="tok-cmt"># =============================</span>
+
+<span class="tok-kw">MENU</span> = {
     <span class="tok-str">"name"</span>: <span class="tok-str">"มาม่าต๊อกบกกี"</span>,
     <span class="tok-str">"sizes"</span>: {
         <span class="tok-str">"ถ้วยเล็ก"</span>: <span class="tok-num">"15฿"</span>,
@@ -359,9 +353,13 @@ To exit full screen, press esc
     },
 }
 
-<span class="tok-fn">print</span>(<span class="tok-str">"มาม่าต๊อกบกกี · เล็ก 15฿ / ใหญ่ 25฿"</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">f"{SHOP} · มาม่าต๊อกบกกี เล็ก 15฿ / ใหญ่ 25฿"</span>)
 <span class="tok-fn">print</span>(<span class="tok-str">"ท็อปปิ้ง: ชีส +5฿ · สาหร่าย +5฿"</span>)`,
-        1: `<span class="tok-kw">MENU</span> = {
+        1: `<span class="tok-cmt"># =============================</span>
+<span class="tok-kw">SHOP</span> = <span class="tok-cls">"THE TTEOK 4/3"</span>
+<span class="tok-cmt"># =============================</span>
+
+<span class="tok-kw">MENU</span> = {
     <span class="tok-str">"name"</span>: <span class="tok-str">"ซูบักฮาวาแช"</span>,
     <span class="tok-str">"ingredients"</span>: [
         <span class="tok-str">"แตงโม"</span>,
@@ -371,7 +369,7 @@ To exit full screen, press esc
     <span class="tok-str">"price"</span>: <span class="tok-num">"แก้วละ 15฿"</span>,
 }
 
-<span class="tok-fn">print</span>(<span class="tok-str">"ซูบักฮาวาแช (แตงโม, องุ่น, ปีโป้)"</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">f"{SHOP} · ซูบักฮาวาแช (แตงโม, องุ่น, ปีโป้)"</span>)
 <span class="tok-fn">print</span>(<span class="tok-str">"ราคา: แก้วละ 15฿"</span>)`
       };
 
@@ -1089,4 +1087,4 @@ To exit full screen, press esc
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v12.html.
+Displaying ascii_menu_art_renderer-v13.html.
