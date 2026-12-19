@@ -1,5 +1,4 @@
 
-To exit full screen, press esc
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -312,7 +311,7 @@ To exit full screen, press esc
       let lastPointerX = 0;
       let lastPointerY = 0;
 
-      const targetCols = 92;
+      const targetCols = 140;
       const colorSaturation = 1.15;
 
       // ============================================================
@@ -506,7 +505,7 @@ To exit full screen, press esc
 
         const iw = img.naturalWidth || img.width;
         const ih = img.naturalHeight || img.height;
-        const scale = Math.min(cols / iw, (rows * 1.85) / ih) * 0.82;
+        const scale = Math.min(cols / iw, (rows * 1.85) / ih) * 0.94;
         const dw = iw * scale;
         const dh = (ih * scale) / 1.85;
         octx.drawImage(img, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
@@ -847,7 +846,7 @@ To exit full screen, press esc
       function renderMorphParticles(cols, rows, progress) {
         const cellW = W / cols;
         const cellH = H / rows;
-        const fontSize = Math.max(8, Math.min(cellW * 1.65, cellH * 0.92));
+        const fontSize = Math.max(3, Math.min(cellW * 1.65, cellH * 0.92));
 
         // 0..0.52 burst outward with swirl, 0.48..1 reassemble cleanly
         const burstT = smoothStep(Math.min(1, progress / 0.52));
@@ -906,7 +905,7 @@ To exit full screen, press esc
         const cols = grid[0].length;
         const cellW = W / cols;
         const cellH = H / rows;
-        const fontSize = Math.max(8, Math.min(cellW * 1.65, cellH * 0.92));
+        const fontSize = Math.max(3, Math.min(cellW * 1.65, cellH * 0.92));
 
         ctx.save();
         ctx.globalAlpha = alpha;
@@ -983,7 +982,7 @@ To exit full screen, press esc
           }
         } else {
           const grid = getSceneGrid(scene, cols, rows, simTime, cam);
-          const slowZoom = 1 + 0.08 * Math.sin(simTime * 0.00055);
+          const slowZoom = 1.12 + 0.12 * Math.sin(simTime * 0.0005);
           ctx.save();
           ctx.translate(W * 0.5, H * 0.5);
           ctx.scale(slowZoom, slowZoom);
@@ -1093,4 +1092,4 @@ To exit full screen, press esc
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v5.html.
+Displaying ascii_menu_art_renderer-v6.html.
