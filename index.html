@@ -128,36 +128,6 @@
     <div class="preview" id="previewBox" aria-label="ASCII Art Live Preview">
       <canvas id="visual"></canvas>
       <div class="scanlines"></div>
-
-      <!-- Top-left HUD -->
-      <div class="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5">
-        <div
-          id="liveBadge"
-          class="font-mono-code inline-flex items-center gap-1.5 rounded-none border border-white/15 bg-black/80 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-400"
-        >
-          <span class="live-dot h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-          LIVE
-        </div>
-        <div
-          id="sceneTitle"
-          class="font-mono-code rounded-none border border-white/15 bg-black/80 px-2 py-0.5 text-[10px] font-medium tracking-wide text-zinc-200"
-        >
-          ต๊อก · FULL VIEW
-        </div>
-      </div>
-
-      <!-- Top-right HUD -->
-      <div
-        id="status"
-        class="font-mono-code pointer-events-none absolute right-2.5 top-2.5 rounded-none border border-white/15 bg-black/80 px-2 py-0.5 text-[10px] text-zinc-400"
-      >
-        PROC
-      </div>
-
-      <!-- Bottom-center drag hint -->
-      <div class="font-mono-code pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-none border border-white/10 bg-black/75 px-2.5 py-0.5 text-[9px] text-zinc-400 whitespace-nowrap">
-        ลากเพื่อเอียงมุมกล้อง · drag to tilt
-      </div>
     </div>
 
     <!-- 2. Collapsible macOS-style VS Code Panel (3 dots on left, toggle on right) -->
@@ -177,7 +147,7 @@
         </button>
       </div>
 
-      <div id="codePanelBody" class="code-scroll max-h-44 overflow-auto p-3 text-[11px] leading-relaxed">
+      <div id="codePanelBody" class="code-scroll max-h-32 overflow-auto p-3 text-[11px] leading-relaxed">
         <pre id="activeCodeBlock" class="font-mono-code m-0 text-zinc-300"></pre>
       </div>
     </div>
@@ -258,9 +228,6 @@
       const canvas = document.getElementById('visual');
       const ctx = canvas.getContext('2d', { alpha: false });
       const box = document.getElementById('previewBox');
-      const liveBadge = document.getElementById('liveBadge');
-      const statusEl = document.getElementById('status');
-      const sceneTitleEl = document.getElementById('sceneTitle');
       const runBtn = document.getElementById('run');
       const runIcon = document.getElementById('runIcon');
       const runLabel = document.getElementById('runLabel');
@@ -311,7 +278,7 @@
       let lastPointerX = 0;
       let lastPointerY = 0;
 
-      const targetCols = 140;
+      const targetCols = 200;
       const colorSaturation = 1.15;
 
       // ============================================================
@@ -360,22 +327,44 @@
       ];
 
       const SCENE_CODE_SNIPPETS = {
-        0: `<span class="tok-cmt"># Scene 0: ต๊อก (Korean Ramyeon &amp; Tteokbokki)</span>
-<span class="tok-kw">PALETTE</span> = { <span class="tok-str">"red"</span>: <span class="tok-str">"#ff4b38"</span>, <span class="tok-str">"gold"</span>: <span class="tok-str">"#ffbd36"</span>, <span class="tok-str">"cream"</span>: <span class="tok-str">"#f5f5f5"</span> }
-<span class="tok-kw">GLYPHS</span>  = [<span class="tok-str">"#"</span>, <span class="tok-str">"*"</span>, <span class="tok-str">"+"</span>, <span class="tok-str">"o"</span>, <span class="tok-str">"~"</span>, <span class="tok-str">"-"</span>, <span class="tok-str">"|"</span>, <span class="tok-str">"/"</span>, <span class="tok-str">"\\"</span>]
-<span class="tok-kw">def</span> <span class="tok-fn">render_tteok</span>(grid, t, cam):
+        0: `<span class="tok-kw">COLS</span> = <span class="tok-num">200</span>
+<span class="tok-kw">SATURATION</span> = <span class="tok-num">1.15</span>
+<span class="tok-kw">PALETTE</span> = {
+    <span class="tok-str">"red"</span>: <span class="tok-str">"#ff4b38"</span>,
+    <span class="tok-str">"gold"</span>: <span class="tok-str">"#ffbd36"</span>,
+    <span class="tok-str">"cream"</span>: <span class="tok-str">"#f5f5f5"</span>,
+}
+<span class="tok-kw">GLYPHS</span> = [<span class="tok-str">"#"</span>, <span class="tok-str">"*"</span>, <span class="tok-str">"+"</span>, <span class="tok-str">"o"</span>, <span class="tok-str">"~"</span>, <span class="tok-str">"-"</span>, <span class="tok-str">"|"</span>, <span class="tok-str">"/"</span>, <span class="tok-str">"\\"</span>]
+<span class="tok-kw">def</span> <span class="tok-fn">compute_sobel_edges</span>(lum, w, h):
+    gx = -lum[y-1, x-1] + lum[y-1, x+1]
+    gy = -lum[y-1, x-1] - <span class="tok-num">2</span>*lum[y-1, x]
+    <span class="tok-kw">return</span> hypot(gx, gy) / <span class="tok-num">4.0</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">render_frame</span>(grid, t, cam):
     draw_stars(grid, count=<span class="tok-num">84</span>, parallax=cam)
     draw_steam(grid, wisps=<span class="tok-num">5</span>, phase=t)
-    draw_bowl(grid, rim=<span class="tok-str">"gochujang"</span>, noodles=<span class="tok-str">"~"</span>, tteok=<span class="tok-str">"o"</span>)
-    put_tags(grid, [<span class="tok-str">"[เล็ก 15฿]"</span>, <span class="tok-str">"[ใหญ่ 25฿]"</span>])`,
-        1: `<span class="tok-cmt"># Scene 1: น้ำ (Watermelon Hwachae)</span>
-<span class="tok-kw">PALETTE</span> = { <span class="tok-str">"melon"</span>: <span class="tok-str">"#ff6b81"</span>, <span class="tok-str">"ice"</span>: <span class="tok-str">"#69d8ff"</span>, <span class="tok-str">"green"</span>: <span class="tok-str">"#4cd964"</span> }
-<span class="tok-kw">GLYPHS</span>  = [<span class="tok-str">"o"</span>, <span class="tok-str">"*"</span>, <span class="tok-str">"+"</span>, <span class="tok-str">"#"</span>, <span class="tok-str">"~"</span>, <span class="tok-str">"."</span>, <span class="tok-str">":"</span>, <span class="tok-str">"/"</span>, <span class="tok-str">"\\"</span>]
-<span class="tok-kw">def</span> <span class="tok-fn">render_hwachae</span>(grid, t, cam):
+    draw_bowl(grid, noodles=<span class="tok-str">"~"</span>, tteok=<span class="tok-str">"o"</span>)
+    scale = <span class="tok-num">1.12</span> + <span class="tok-num">0.12</span> * sin(t * <span class="tok-num">0.0005</span>)
+    <span class="tok-kw">return</span> apply_zoom(grid, scale)`,
+        1: `<span class="tok-kw">COLS</span> = <span class="tok-num">200</span>
+<span class="tok-kw">SATURATION</span> = <span class="tok-num">1.15</span>
+<span class="tok-kw">PALETTE</span> = {
+    <span class="tok-str">"melon"</span>: <span class="tok-str">"#ff6b81"</span>,
+    <span class="tok-str">"ice"</span>: <span class="tok-str">"#69d8ff"</span>,
+    <span class="tok-str">"green"</span>: <span class="tok-str">"#4cd964"</span>,
+}
+<span class="tok-kw">GLYPHS</span> = [<span class="tok-str">"o"</span>, <span class="tok-str">"*"</span>, <span class="tok-str">"+"</span>, <span class="tok-str">"#"</span>, <span class="tok-str">"~"</span>, <span class="tok-str">"."</span>, <span class="tok-str">":"</span>, <span class="tok-str">"/"</span>, <span class="tok-str">"\\"</span>]
+<span class="tok-kw">def</span> <span class="tok-fn">compute_sobel_edges</span>(lum, w, h):
+    gx = -lum[y-1, x-1] + lum[y-1, x+1]
+    gy = -lum[y-1, x-1] - <span class="tok-num">2</span>*lum[y-1, x]
+    <span class="tok-kw">return</span> hypot(gx, gy) / <span class="tok-num">4.0</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">render_frame</span>(grid, t, cam):
     draw_stars(grid, count=<span class="tok-num">84</span>, parallax=cam)
     draw_bubbles(grid, soda=<span class="tok-str">"o"</span>, phase=t)
-    draw_bowl(grid, rind=<span class="tok-str">"="</span>, chunks=<span class="tok-str">"@"</span>, ice=<span class="tok-str">"#"</span>)
-    put_tags(grid, [<span class="tok-str">"[เล็ก 15฿]"</span>, <span class="tok-str">"[ใหญ่ 25฿]"</span>])`
+    draw_bowl(grid, rind=<span class="tok-str">"="</span>, ice=<span class="tok-str">"#"</span>)
+    scale = <span class="tok-num">1.12</span> + <span class="tok-num">0.12</span> * sin(t * <span class="tok-num">0.0005</span>)
+    <span class="tok-kw">return</span> apply_zoom(grid, scale)`
       };
 
       // ============================================================
@@ -533,7 +522,7 @@
 
             let ch;
             let fringe = false;
-            if (mag > 0.24 && l > 0.12) {
+            if (mag > 0.16 && l > 0.10) {
               const ang = ((Math.atan2(gy, gx) * 180) / Math.PI + 90 + 360) % 180;
               const edgeChars = ['-', '\\', '|', '/'];
               ch = edgeChars[Math.floor(((ang + 22.5) % 180) / 45) % 4];
@@ -653,8 +642,6 @@
 
         const tagLeft = toGridCoord(-0.42, 0.78, cx, cy, halfW, halfH, cam);
         const tagRight = toGridCoord(0.42, 0.78, cx, cy, halfW, halfH, cam);
-        putPriceTag(grid, tagLeft.col, tagLeft.row, 'เล็ก', '15฿', PALETTE.gold);
-        putPriceTag(grid, tagRight.col, tagRight.row, 'ใหญ่', '25฿', PALETTE.cream);
 
         return grid;
       }
@@ -753,8 +740,6 @@
 
         const tagLeft = toGridCoord(-0.42, 0.78, cx, cy, halfW, halfH, cam);
         const tagRight = toGridCoord(0.42, 0.78, cx, cy, halfW, halfH, cam);
-        putPriceTag(grid, tagLeft.col, tagLeft.row, 'เล็ก', '15฿', PALETTE.ice);
-        putPriceTag(grid, tagRight.col, tagRight.row, 'ใหญ่', '25฿', PALETTE.melon);
 
         return grid;
       }
@@ -846,7 +831,7 @@
       function renderMorphParticles(cols, rows, progress) {
         const cellW = W / cols;
         const cellH = H / rows;
-        const fontSize = Math.max(3, Math.min(cellW * 1.65, cellH * 0.92));
+        const fontSize = Math.max(1, Math.min(cellW * 1.65, cellH * 0.92));
 
         // 0..0.52 burst outward with swirl, 0.48..1 reassemble cleanly
         const burstT = smoothStep(Math.min(1, progress / 0.52));
@@ -905,7 +890,7 @@
         const cols = grid[0].length;
         const cellW = W / cols;
         const cellH = H / rows;
-        const fontSize = Math.max(3, Math.min(cellW * 1.65, cellH * 0.92));
+        const fontSize = Math.max(1, Math.min(cellW * 1.65, cellH * 0.92));
 
         ctx.save();
         ctx.globalAlpha = alpha;
@@ -923,7 +908,7 @@
             const col = adjustSaturation(cell.color, colorSaturation);
             if (cell.fringe) {
               ctx.shadowColor = col;
-              ctx.shadowBlur = 7;
+              ctx.shadowBlur = 1;
             } else {
               ctx.shadowBlur = 0;
             }
@@ -951,6 +936,13 @@
 
         if (running) {
           simTime += dt;
+          if (!codePanelBody.classList.contains('hidden')) {
+            const maxScroll = codePanelBody.scrollHeight - codePanelBody.clientHeight;
+            if (maxScroll > 0) {
+              const scrollCycle = (simTime * 0.022) % (maxScroll + 40);
+              codePanelBody.scrollTop = Math.min(maxScroll, scrollCycle);
+            }
+          }
           if (autoCycle && !morphActive && now - lastCycleSwitch > 8400) {
             triggerMorphTo(scene === 0 ? 1 : 0);
           }
@@ -965,12 +957,6 @@
         const cols = targetCols;
         const rows = Math.max(18, Math.floor((cols * (H / W)) / 1.85));
         const cam = getCameraState(simTime);
-
-        const activeName = scene === 0 ? 'ต๊อก' : 'น้ำ';
-        sceneTitleEl.textContent = morphActive
-          ? `${activeName} · MORPH`
-          : `${activeName} · ${cam.label}`;
-        statusEl.textContent = images[scene] ? 'IMAGE' : 'PROC';
 
         if (morphActive) {
           if (running) morphElapsed += dt;
@@ -1026,7 +1012,6 @@
         running = !running;
         runIcon.textContent = running ? '❚❚' : '▶';
         runLabel.textContent = running ? 'Pause' : 'Play';
-        liveBadge.style.opacity = running ? '1' : '0.45';
       });
 
       autoCycleBtn.addEventListener('click', () => {
@@ -1092,4 +1077,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v6.html.
+Displaying ascii_menu_art_renderer-v7.html.
