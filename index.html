@@ -792,14 +792,16 @@
           }
         }
 
-        const count = Math.min(1400, Math.max(srcCells.length, dstCells.length));
+        const count = Math.min(2800, Math.max(srcCells.length, dstCells.length));
         const cx = cols * 0.5;
         const cy = rows * 0.5;
         morphParticles = [];
 
         for (let i = 0; i < count; i++) {
-          const s = srcCells[i % Math.max(1, srcCells.length)] || { c: cx, r: cy, ch: '*', color: PALETTE.gold };
-          const d = dstCells[i % Math.max(1, dstCells.length)] || { c: cx, r: cy, ch: 'o', color: PALETTE.ice };
+          const sIdx = srcCells.length ? Math.floor((i * srcCells.length) / count) : 0;
+          const dIdx = dstCells.length ? Math.floor((i * dstCells.length) / count) : 0;
+          const s = srcCells[sIdx] || { c: cx, r: cy, ch: '*', color: PALETTE.gold };
+          const d = dstCells[dIdx] || { c: cx, r: cy, ch: 'o', color: PALETTE.ice };
 
           const angle = Math.atan2(s.r - cy, s.c - cx) + (Math.random() - 0.5) * 1.1;
           const burstDist = 28 + Math.random() * 56;
@@ -960,10 +962,23 @@
           const panPxX = Math.sin(simTime * 0.00085) * 14 + smoothTiltX * 2.2;
           const panPxY = Math.cos(simTime * 0.00072) * 9 + smoothTiltY * 1.6;
 
+          // Seamless edge bridges so NO pixels vanish at frame 0 or pop in at frame 1
+          const srcBridgeAlpha = progress < 0.22 ? 1 - smoothStep(progress / 0.22) : 0;
+          const dstBridgeAlpha = progress > 0.78 ? smoothStep((progress - 0.78) / 0.22) : 0;
+
           ctx.save();
           ctx.translate(W * 0.5 + panPxX, H * 0.5 + panPxY);
           ctx.scale(slowZoom, slowZoom);
           ctx.translate(-W * 0.5, -H * 0.5);
+
+          if (srcBridgeAlpha > 0.01) {
+            const fromGrid = getSceneGrid(morphFromScene, cols, rows, simTime, cam);
+            renderGrid(fromGrid, srcBridgeAlpha);
+          }
+          if (dstBridgeAlpha > 0.01) {
+            const toGrid = getSceneGrid(morphToScene, cols, rows, simTime, cam);
+            renderGrid(toGrid, dstBridgeAlpha);
+          }
           renderMorphParticles(cols, rows, progress);
           ctx.restore();
 
@@ -1084,4 +1099,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v17.html.
+Displaying ascii_menu_art_renderer-v18.html.
