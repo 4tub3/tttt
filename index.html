@@ -924,6 +924,8 @@
         const snippet = SCENE_CODE_SNIPPETS[scene] || SCENE_CODE_SNIPPETS[0];
         activeCodeBlock.innerHTML = snippet;
         activeCodeBlockClone.innerHTML = snippet;
+        marqueeOffset = 0;
+        codeMarquee.style.transform = 'translateY(0px)';
       }
 
       function frame(now) {
@@ -1073,4 +1075,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v10.html.
+Displaying ascii_menu_art_renderer-v11.html.
