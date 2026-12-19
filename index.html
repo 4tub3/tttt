@@ -1,0 +1,721 @@
+<!-- ... existing code ... -->
+      const canvas = document.getElementById('visual');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const box = document.querySelector('.preview');
+      const liveBadge = document.getElementById('liveBadge');
+      const statusEl = document.getElementById('status');
+      const sceneTitleEl = document.getElementById('sceneTitle');
+      const runBtn = document.getElementById('run');
+
+      let W = 500, H = 500;
+      let images = [null, null];
+      let objectUrls = [null, null];
+      let scene = 0;
+      let running = true;
+      let autoCycle = true;
+      let epoch = performance.now();
+      let lastFrameNow = performance.now();
+      let simTime = 0;
+      let morphProgress = 0; // 0 = ต๊อก (Food), 1 = น้ำ (Drink)
+      let morphTarget = 0;
+      let lastCycleSwitch = performance.now();
+      let rafId = null;
+
+      // Touch / pointer tilt offset (for iPad dragging or pointer motion)
+      let pointerTiltX = 0;
+      let pointerTiltY = 0;
+      let smoothTiltX = 0;
+      let smoothTiltY = 0;
+      let isDragging = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+
+      // Bounded particle count for smooth 60fps rendering on iPad
+      const PARTICLE_COUNT = 680;
+      const STAR_COUNT = 52;
+
+      // Authentic food & drink color palettes (no AI-neon look, warm realistic tones + soft glow)
+      const FOOD_COLORS = [
+        '#ff4d2e', // spicy chili red-orange
+        '#ff7838', // rich tteokbokki sauce orange
+        '#ffd166', // ramyeon noodle / melted cheese gold
+        '#fff3d1', // chewy white/cream rice cake
+        '#6ee787', // green onion / roasted seaweed accent
+        '#ffb347'  // warm broth amber
+      ];
+
+      const DRINK_COLORS = [
+        '#ff4757', // ripe watermelon red
+        '#ff7b89', // juicy watermelon flesh pink
+        '#7bed9f', // crisp green watermelon rind
+        '#dff9fb', // chilled milk / ice cube white-cyan
+        '#70e1f5', // icy soda sparkle cyan
+        '#ffbe76'  // sweet fruit / honey accent
+      ];
+
+      const GLYPHS_FOOD = ['#', '*', '+', 'o', '~', '-', '|', '/', '\\', ':', '.'];
+      const GLYPHS_DRINK = ['o', '*', '+', '#', '~', '.', ':', '/', '\\', '-'];
+
+      // Camera zoom & pan waypoints ("ซูมมุมนี้มุมนู้น") per scene in normalized coordinates (-0.32..0.32)
+      const FOOD_CAMERAS = [
+        { panX: 0.00, panY: 0.02, zoom: 1.00 },  // full bowl overview
+        { panX: -0.14, panY: -0.12, zoom: 1.32 }, // zoom upper-left noodles & steam
+        { panX: 0.15, panY: 0.08, zoom: 1.36 },  // zoom lower-right rice cakes & sauce
+        { panX: 0.05, panY: -0.05, zoom: 1.18 }  // gentle mid-bowl pan
+      ];
+
+      const DRINK_CAMERAS = [
+        { panX: 0.00, panY: 0.02, zoom: 1.02 },  // full watermelon hwachae bowl
+        { panX: 0.14, panY: -0.11, zoom: 1.34 }, // zoom upper-right soda bubbles & ice
+        { panX: -0.14, panY: 0.09, zoom: 1.35 }, // zoom lower-left watermelon scoops & rind
+        { panX: -0.04, panY: -0.04, zoom: 1.16 } // gentle drink center pan
+      ];
+      // Authentic food & drink color palette
+      const PALETTE = {
+        red: "#ff4b38",      // Spicy gochujang / ramyeon sauce
+        gold: "#ffbd36",     // Noodles / cheese / warm accent
+        melon: "#ff6b81",    // Sweet watermelon chunks
+        green: "#4cd964",    // Watermelon rind / seaweed / mint
+        ice: "#69d8ff",      // Ice cubes / sparkling soda
+        cream: "#f5f5f5",    // Round rice cakes / milk cream
+        starDim: "#4e5868"
+      };
+
+      // Allowed monospace character tokens only
+      const STAR_GLYPHS = [".", "+", "*", ":"];
+      const NOODLE_GLYPHS = ["~", "(", ")", "=", "-"];
+      const TTEOK_GLYPHS = ["o", "(", ")", "[", "]"];
+      const MELON_GLYPHS = ["@", "#", "*", "o"];
+      const ICE_GLYPHS = ["#", "[", "]", "+", "*"];
+      const SODA_GLYPHS = ["~", ":", ".", "o"];
+      const RIND_GLYPHS = ["=", "/", "\\", "#"];
+
+      // Slow multi-angle camera waypoints (pan offsets & zoom factors per spot)
+      const CAMERA_SPOTS = [
+        { panX: 0.0, panY: 0.0, zoom: 1.0, label: "FULL VIEW" },
+        { panX: -0.18, panY: -0.06, zoom: 1.24, label: "TOPPINGS & NOODLES" },
+        { panX: 0.2, panY: 0.08, zoom: 1.22, label: "BOWL & SAUCE EDGE" },
+        { panX: 0.0, panY: 0.12, zoom: 1.14, label: "CENTER FOCUS" },
+        { panX: 0.16, panY: -0.1, zoom: 1.26, label: "CHUNKS & ICE" }
+      ];
+
+      // Create a safe monospace character cell grid
+      function createCellGrid(cols, rows) {
+        const safeCols = Math.max(32, cols);
+        const safeRows = Math.max(16, rows);
+        return Array.from({ length: safeRows }, () =>
+          Array.from({ length: safeCols }, () => ({ ch: " ", color: null, fringe: false }))
+        );
+      }
+
+      // Stamp text onto the character grid safely
+      function putText(grid, col, row, text, color, fringe = false) {
+        const rows = grid.length;
+        const cols = rows ? grid[0].length : 0;
+        if (row < 0 || row >= rows || !text) return;
+        for (let i = 0; i < text.length; i++) {
+          const c = col + i;
+          if (c >= 0 && c < cols) {
+            grid[row][c] = { ch: text[i], color, fringe };
+          }
+        }
+      }
+
+      // Stamp a clean bracketed price tag like [เล็ก 15฿]
+      function putPriceTag(grid, centerCol, row, label, price, color) {
+        const rows = grid.length;
+        const cols = rows ? grid[0].length : 0;
+        const tag = `[${label} ${price}]`;
+        const startCol = Math.max(2, Math.min(cols - tag.length - 2, Math.round(centerCol - tag.length / 2)));
+        putText(grid, startCol, row, tag, color, true);
+      }
+
+      // Compute smooth pan & zoom state for the current time
+      function getCameraState(t) {
+        const spotDuration = 3600;
+        const totalCycle = spotDuration * CAMERA_SPOTS.length;
+        const pos = ((t % totalCycle) + totalCycle) % totalCycle;
+        const idx = Math.floor(pos / spotDuration);
+        const nextIdx = (idx + 1) % CAMERA_SPOTS.length;
+        const rawPhase = (pos % spotDuration) / spotDuration;
+
+        // Hold briefly at each spot, then glide smoothly with cubic ease-in-out
+        const glideStart = 0.55;
+        const glideT = rawPhase <= glideStart ? 0 : (rawPhase - glideStart) / (1 - glideStart);
+        const eased = smoothStep(glideT);
+
+        const a = CAMERA_SPOTS[idx];
+        const b = CAMERA_SPOTS[nextIdx];
+
+        const panX = (a.panX + (b.panX - a.panX) * eased) + currentTiltX * 0.004;
+        const panY = (a.panY + (b.panY - a.panY) * eased) + currentTiltY * 0.004;
+        const zoom = a.zoom + (b.zoom - a.zoom) * eased;
+
+        return { panX, panY, zoom };
+      }
+
+      // Map virtual scene coordinates (-1..1) through slow pan-and-zoom into grid coordinates
+      function toGridCoord(vx, vy, cx, cy, halfW, halfH, cam) {
+        const zoomedX = (vx - cam.panX) * cam.zoom;
+        const zoomedY = (vy - cam.panY) * cam.zoom;
+        return {
+          col: Math.round(cx + zoomedX * halfW),
+          row: Math.round(cy + zoomedY * halfH)
+        };
+      }
+
+      // Build clean, unmistakable Scene 0 ("ต๊อก" — KOREAN RAMYEON & TTEOKBOKKI)
+      function buildTteokSceneGrid(cols, rows, t, cam, morphMix) {
+        const grid = createCellGrid(cols, rows);
+        const gRows = grid.length;
+        const gCols = grid[0].length;
+        const cx = Math.floor(gCols * 0.5);
+        const cy = Math.floor(gRows * 0.54);
+        const halfW = Math.max(10, Math.floor((gCols - 8) * 0.44));
+        const halfH = Math.max(6, Math.floor((gRows - 6) * 0.42));
+
+        // Twinkling background stars
+        for (let i = 0; i < bgStars.length; i++) {
+          const s = bgStars[i];
+          const twinkle = 0.5 + 0.5 * Math.sin(t * 0.0032 + i * 1.7);
+          if (twinkle < 0.22) continue;
+          const vx = (((s.seedX * 0.0137 + t * 0.000015 - cam.panX * 0.35) % 1.8 + 1.8) % 1.8) - 0.9;
+          const vy = (((s.yRatio * 1.6 - 0.8 - cam.panY * 0.35) % 1.6 + 1.6) % 1.6) - 0.8;
+          const c = Math.round(cx + vx * halfW);
+          const r = Math.round(cy + vy * halfH);
+          if (c > 1 && c < gCols - 2 && r > 1 && r < gRows - 2 && !grid[r][c].color) {
+            const gChar = STAR_GLYPHS[(i + Math.floor(t * 0.005)) % STAR_GLYPHS.length];
+            const starColor =
+              twinkle > 0.78
+                ? (i % 3 === 0 ? PALETTE.gold : i % 3 === 1 ? PALETTE.ice : PALETTE.cream)
+                : PALETTE.starDim;
+            grid[r][c] = { ch: gChar, color: starColor, fringe: twinkle > 0.82 };
+          }
+        }
+
+        // Gentle steam wisps above the hot ramyeon bowl
+        for (let w = -2; w <= 2; w++) {
+          const cycle = ((t * 0.00025 + Math.abs(w) * 0.23) % 1 + 1) % 1;
+          const sway = Math.sin(t * 0.0025 + w * 1.4) * 0.05;
+          const pt = toGridCoord(w * 0.14 + sway, -0.44 - cycle * 0.22, cx, cy, halfW, halfH, cam);
+          if (pt.col > 2 && pt.col < gCols - 3 && pt.row > 1 && pt.row < gRows - 2) {
+            putText(grid, pt.col, pt.row, cycle > 0.5 ? "~" : ":", PALETTE.cream, false);
+          }
+        }
+
+        // Bowl rim, rich red gochujang broth body, and base
+        const rimLeft = toGridCoord(-0.62, -0.14, cx, cy, halfW, halfH, cam);
+        const rimRight = toGridCoord(0.62, -0.14, cx, cy, halfW, halfH, cam);
+        const spanWidth = Math.max(8, rimRight.col - rimLeft.col);
+
+        if (rimLeft.row > 1 && rimLeft.row < gRows - 2) {
+          putText(grid, rimLeft.col, rimLeft.row, "[" + "=".repeat(Math.max(4, spanWidth - 2)) + "]", PALETTE.red, true);
+        }
+
+        // Rich red sauce layers & wavy golden noodle strands inside bowl
+        const bodyRows = 5;
+        for (let br = 0; br < bodyRows; br++) {
+          const vy = -0.05 + br * 0.11;
+          const taper = 1 - br * 0.11;
+          const pLeft = toGridCoord(-0.56 * taper, vy, cx, cy, halfW, halfH, cam);
+          const pRight = toGridCoord(0.56 * taper, vy, cx, cy, halfW, halfH, cam);
+          if (pLeft.row <= 1 || pLeft.row >= gRows - 2) continue;
+
+          putText(grid, pLeft.col, pLeft.row, "(", PALETTE.red, true);
+          putText(grid, pRight.col, pLeft.row, ")", PALETTE.red, true);
+
+          for (let col = pLeft.col + 1; col < pRight.col; col++) {
+            if (col <= 1 || col >= gCols - 2) continue;
+            const normX = (col - cx) / Math.max(1, halfW);
+            const wave = Math.sin(normX * 14 + t * 0.004 + br * 1.5);
+            if (br <= 2 && wave > -0.25) {
+              const nCh = NOODLE_GLYPHS[Math.abs(Math.floor(normX * 18 + br)) % NOODLE_GLYPHS.length];
+              grid[pLeft.row][col] = {
+                ch: nCh,
+                color: wave > 0.65 ? PALETTE.cream : PALETTE.gold,
+                fringe: wave > 0.72
+              };
+            } else {
+              const sCh = ((col + br + Math.floor(t * 0.003)) % 3 === 0) ? "~" : "#";
+              grid[pLeft.row][col] = {
+                ch: sCh,
+                color: ((col + br) % 5 === 0) ? PALETTE.gold : PALETTE.red,
+                fringe: false
+              };
+            }
+          }
+        }
+
+        // Seaweed strips & cheese accent on top of noodles
+        const toppingPt = toGridCoord(-0.22, -0.04, cx, cy, halfW, halfH, cam);
+        if (toppingPt.row > 1 && toppingPt.row < gRows - 2) {
+          putText(grid, toppingPt.col, toppingPt.row, "###", PALETTE.green, true);
+        }
+        const cheesePt = toGridCoord(0.18, -0.05, cx, cy, halfW, halfH, cam);
+        if (cheesePt.row > 1 && cheesePt.row < gRows - 2) {
+          putText(grid, cheesePt.col, cheesePt.row, "***", PALETTE.gold, true);
+        }
+
+        // Unmistakable round white tteokbokki rice cake pieces
+        const tteokCoords = [
+          { x: -0.34, y: 0.08, ch: "(o)" },
+          { x: -0.08, y: 0.14, ch: "[o]" },
+          { x: 0.18, y: 0.07, ch: "(o)" },
+          { x: 0.34, y: 0.18, ch: "[o]" }
+        ];
+        for (let k = 0; k < tteokCoords.length; k++) {
+          const item = tteokCoords[k];
+          const bob = Math.sin(t * 0.0025 + k * 1.3) * 0.015;
+          const tp = toGridCoord(item.x, item.y + bob, cx, cy, halfW, halfH, cam);
+          if (tp.row > 1 && tp.row < gRows - 2) {
+            putText(grid, tp.col, tp.row, item.ch, PALETTE.cream, true);
+          }
+        }
+
+        // Bowl base
+        const basePt = toGridCoord(-0.34, 0.54, cx, cy, halfW, halfH, cam);
+        const baseRightPt = toGridCoord(0.34, 0.54, cx, cy, halfW, halfH, cam);
+        if (basePt.row > 1 && basePt.row < gRows - 2) {
+          const baseLen = Math.max(4, baseRightPt.col - basePt.col);
+          putText(grid, basePt.col, basePt.row, "\\_" + "=".repeat(baseLen) + "_/", PALETTE.gold, false);
+        }
+
+        // Morphing bridge particles when transitioning toward น้ำ
+        if (morphMix > 0.02) {
+          const bridgeCount = 26;
+          for (let m = 0; m < bridgeCount; m++) {
+            const ang = (m / bridgeCount) * Math.PI * 2 + t * 0.0018;
+            const rad = 0.28 + 0.18 * Math.sin(m * 2.1 + morphMix * Math.PI);
+            const mp = toGridCoord(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, cx, cy, halfW, halfH, cam);
+            if (mp.col > 1 && mp.col < gCols - 2 && mp.row > 1 && mp.row < gRows - 2) {
+              const mColor = m % 2 === 0 ? PALETTE.melon : PALETTE.ice;
+              grid[mp.row][mp.col] = {
+                ch: m % 2 === 0 ? "@" : "*",
+                color: mColor,
+                fringe: true
+              };
+            }
+          }
+        }
+
+        // Clear floating price tags for ต๊อก
+        const topRow = 1;
+        const botRow = gRows - 2;
+        putPriceTag(grid, Math.floor(gCols * 0.22), topRow, "เล็ก", "15฿", PALETTE.gold);
+        putPriceTag(grid, Math.floor(gCols * 0.78), topRow, "ใหญ่", "25฿", PALETTE.red);
+        putPriceTag(grid, Math.floor(gCols * 0.24), botRow, "ชีส", "+5฿", PALETTE.gold);
+        putPriceTag(grid, Math.floor(gCols * 0.76), botRow, "สาหร่าย", "+5฿", PALETTE.green);
+
+        return grid;
+      }
+
+      // Build clean, unmistakable Scene 1 ("น้ำ" — SWEET WATERMELON HWACHAE)
+      function buildHwachaeSceneGrid(cols, rows, t, cam, morphMix) {
+        const grid = createCellGrid(cols, rows);
+        const gRows = grid.length;
+        const gCols = grid[0].length;
+        const cx = Math.floor(gCols * 0.5);
+        const cy = Math.floor(gRows * 0.54);
+        const halfW = Math.max(10, Math.floor((gCols - 8) * 0.44));
+        const halfH = Math.max(6, Math.floor((gRows - 6) * 0.42));
+
+        // Twinkling background stars
+        for (let i = 0; i < bgStars.length; i++) {
+          const s = bgStars[i];
+          const twinkle = 0.5 + 0.5 * Math.sin(t * 0.0034 + i * 2.1);
+          if (twinkle < 0.22) continue;
+          const vx = (((s.seedX * 0.0137 - t * 0.000014 - cam.panX * 0.35) % 1.8 + 1.8) % 1.8) - 0.9;
+          const vy = (((s.yRatio * 1.6 - 0.8 - cam.panY * 0.35) % 1.6 + 1.6) % 1.6) - 0.8;
+          const c = Math.round(cx + vx * halfW);
+          const r = Math.round(cy + vy * halfH);
+          if (c > 1 && c < gCols - 2 && r > 1 && r < gRows - 2 && !grid[r][c].color) {
+            const gChar = STAR_GLYPHS[(i + Math.floor(t * 0.004)) % STAR_GLYPHS.length];
+            const starColor =
+              twinkle > 0.78
+                ? (i % 3 === 0 ? PALETTE.ice : i % 3 === 1 ? PALETTE.melon : PALETTE.cream)
+                : PALETTE.starDim;
+            grid[r][c] = { ch: gChar, color: starColor, fringe: twinkle > 0.82 };
+          }
+        }
+
+        // Sparkling soda bubbles rising above the bowl
+        for (let b = 0; b < 12; b++) {
+          const rise = ((t * 0.00028 + b * 0.19) % 1 + 1) % 1;
+          const bx = -0.45 + ((b * 0.082 + Math.sin(t * 0.002 + b) * 0.03) % 0.92);
+          const by = -0.22 - rise * 0.32;
+          const bp = toGridCoord(bx, by, cx, cy, halfW, halfH, cam);
+          if (bp.col > 1 && bp.col < gCols - 2 && bp.row > 1 && bp.row < gRows - 2) {
+            putText(
+              grid,
+              bp.col,
+              bp.row,
+              SODA_GLYPHS[b % SODA_GLYPHS.length],
+              b % 2 === 0 ? PALETTE.ice : PALETTE.cream,
+              b % 3 === 0
+            );
+          }
+        }
+
+        // Watermelon rind top arc & bowl rim
+        const rimLeft = toGridCoord(-0.66, -0.12, cx, cy, halfW, halfH, cam);
+        const rimRight = toGridCoord(0.66, -0.12, cx, cy, halfW, halfH, cam);
+        const spanW = Math.max(8, rimRight.col - rimLeft.col);
+        if (rimLeft.row > 1 && rimLeft.row < gRows - 2) {
+          putText(grid, rimLeft.col, rimLeft.row, "/" + "=".repeat(Math.max(4, spanW - 2)) + "\\", PALETTE.green, true);
+        }
+
+        // Fizzy drink & sweet milk layer inside the watermelon bowl
+        for (let lr = 0; lr < 4; lr++) {
+          const vy = -0.02 + lr * 0.12;
+          const taper = 1 - lr * 0.13;
+          const pL = toGridCoord(-0.6 * taper, vy, cx, cy, halfW, halfH, cam);
+          const pR = toGridCoord(0.6 * taper, vy, cx, cy, halfW, halfH, cam);
+          if (pL.row <= 1 || pL.row >= gRows - 2) continue;
+
+          putText(grid, pL.col, pL.row, "\\", PALETTE.green, true);
+          putText(grid, pR.col, pL.row, "/", PALETTE.green, true);
+
+          for (let col = pL.col + 1; col < pR.col; col++) {
+            if (col <= 1 || col >= gCols - 2) continue;
+            const fizz = Math.sin(col * 0.75 + t * 0.004 + lr);
+            grid[pL.row][col] = {
+              ch: fizz > 0.4 ? "o" : fizz < -0.35 ? "~" : ".",
+              color: fizz > 0.4 ? PALETTE.cream : fizz < -0.35 ? PALETTE.ice : PALETTE.melon,
+              fringe: fizz > 0.65
+            };
+          }
+        }
+
+        // Watermelon chunks (@ / #) & clear ice cubes ([#])
+        const melonSpots = [
+          { x: -0.36, y: 0.04, ch: "@@@", col: PALETTE.melon },
+          { x: -0.06, y: -0.01, ch: "[#]", col: PALETTE.ice },
+          { x: 0.24, y: 0.05, ch: "@@@", col: PALETTE.melon },
+          { x: -0.22, y: 0.18, ch: "[#]", col: PALETTE.ice },
+          { x: 0.08, y: 0.17, ch: "###", col: PALETTE.melon },
+          { x: 0.34, y: 0.19, ch: "[#]", col: PALETTE.ice }
+        ];
+        for (let k = 0; k < melonSpots.length; k++) {
+          const m = melonSpots[k];
+          const floatY = Math.sin(t * 0.0022 + k * 1.4) * 0.015;
+          const mp = toGridCoord(m.x, m.y + floatY, cx, cy, halfW, halfH, cam);
+          if (mp.row > 1 && mp.row < gRows - 2) {
+            putText(grid, mp.col, mp.row, m.ch, m.col, true);
+          }
+        }
+
+        // Watermelon rind bottom shell
+        const rindLeft = toGridCoord(-0.4, 0.46, cx, cy, halfW, halfH, cam);
+        const rindRight = toGridCoord(0.4, 0.46, cx, cy, halfW, halfH, cam);
+        if (rindLeft.row > 1 && rindLeft.row < gRows - 2) {
+          const rLen = Math.max(4, rindRight.col - rindLeft.col);
+          putText(grid, rindLeft.col, rindLeft.row, "\\_" + "#".repeat(rLen) + "_/", PALETTE.green, true);
+        }
+
+        // Morphing bridge particles when transitioning back toward ต๊อก
+        if (morphMix > 0.02) {
+          const bridgeCount = 26;
+          for (let m = 0; m < bridgeCount; m++) {
+            const ang = (m / bridgeCount) * Math.PI * 2 - t * 0.0018;
+            const rad = 0.28 + 0.18 * Math.cos(m * 2.1 + morphMix * Math.PI);
+            const mp = toGridCoord(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, cx, cy, halfW, halfH, cam);
+            if (mp.col > 1 && mp.col < gCols - 2 && mp.row > 1 && mp.row < gRows - 2) {
+              const mColor = m % 2 === 0 ? PALETTE.red : PALETTE.gold;
+              grid[mp.row][mp.col] = {
+                ch: m % 2 === 0 ? "~" : "o",
+                color: mColor,
+                fringe: true
+              };
+            }
+          }
+        }
+
+        // Clear floating price tags for น้ำ (Watermelon Hwachae)
+        const topRow = 1;
+        const botRow = gRows - 2;
+        putPriceTag(grid, cx, topRow, "ฮวาแช", "15฿", PALETTE.melon);
+        putPriceTag(grid, Math.floor(gCols * 0.24), botRow, "เล็ก", "15฿", PALETTE.ice);
+        putPriceTag(grid, Math.floor(gCols * 0.76), botRow, "ใหญ่", "25฿", PALETTE.green);
+
+        return grid;
+      }
+
+      // Render character grid with lightweight glow and subtle RGB fringe offsets
+      function renderCharacterGrid(grid, cellW, cellH, t) {
+        const rows = grid.length;
+        const cols = rows ? grid[0].length : 0;
+        const totalW = cols * cellW;
+        const totalH = rows * cellH;
+        const originX = Math.max(4, Math.floor((W - totalW) * 0.5));
+        const originY = Math.max(4, Math.floor((H - totalH) * 0.5));
+
+        ctx.font = `700 ${cellH}px Consolas,"Courier New",monospace`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+
+        // Subtle RGB fringe pass on highlighted characters
+        ctx.globalCompositeOperation = "lighter";
+        ctx.shadowBlur = 0;
+        const shift = 1.2 + Math.sin(t * 0.002) * 0.35;
+
+        for (let r = 0; r < rows; r++) {
+          const y = originY + r * cellH;
+          for (let c = 0; c < cols; c++) {
+            const cell = grid[r][c];
+            if (!cell.color || cell.ch === " " || !cell.fringe) continue;
+            const x = originX + c * cellW;
+            ctx.fillStyle = "rgba(255, 75, 56, 0.24)";
+            ctx.fillText(cell.ch, x - shift, y);
+            ctx.fillStyle = "rgba(105, 216, 255, 0.24)";
+            ctx.fillText(cell.ch, x + shift, y);
+          }
+        }
+
+        // Primary character pass with lightweight glow
+        ctx.globalCompositeOperation = "source-over";
+        ctx.shadowBlur = 5;
+        ctx.shadowColor = "rgba(255, 189, 54, 0.22)";
+
+        for (let r = 0; r < rows; r++) {
+          const y = originY + r * cellH;
+          for (let c = 0; c < cols; c++) {
+            const cell = grid[r][c];
+            if (!cell.color || cell.ch === " ") continue;
+            const x = originX + c * cellW;
+            ctx.fillStyle = cell.color;
+            ctx.fillText(cell.ch, x, y);
+          }
+        }
+
+        ctx.shadowBlur = 0;
+      }
+
+      // Main render loop with slow multi-angle pan-and-zoom and smooth morphing between ต๊อก and น้ำ
+      function renderFrame(now) {
+        const t = now - epoch;
+        const cycleMs = 9600;
+        const phase = ((t % cycleMs) + cycleMs) % cycleMs;
+        const halfCycle = cycleMs * 0.5;
+
+        // Smooth morph factor: 0 = ต๊อก (scene 0), 1 = น้ำ (scene 1)
+        let morph = 0;
+        if (phase < halfCycle * 0.72) {
+          morph = 0;
+        } else if (phase < halfCycle) {
+          morph = smoothStep((phase - halfCycle * 0.72) / (halfCycle * 0.28));
+        } else if (phase < halfCycle * 1.72) {
+          morph = 1;
+        } else {
+          morph = 1 - smoothStep((phase - halfCycle * 1.72) / (halfCycle * 0.28));
+        }
+
+        const activeScene = morph >= 0.5 ? 1 : 0;
+        if (activeScene !== scene) {
+          scene = activeScene;
+          sceneTitleEl.textContent = scene
+            ? "น้ำ — SWEET WATERMELON HWACHAE"
+            : "ต๊อก — KOREAN RAMYEON & TTEOKBOKKI";
+          showCode();
+        }
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#020202";
+        ctx.fillRect(0, 0, W, H);
+
+        const cellH = Math.max(11, Math.min(15, Math.floor(H / 19)));
+        const cellW = Math.max(7, Math.floor(cellH * 0.62));
+        const cols = Math.max(32, Math.min(84, Math.floor((W - 10) / cellW)));
+        const rows = Math.max(16, Math.min(30, Math.floor((H - 10) / cellH)));
+        const cam = getCameraState(t);
+
+        if (images[scene]) {
+          // Render uploaded image as clean character particles with slow camera pan & zoom
+          const grid = createCellGrid(cols, rows);
+          const gRows = grid.length;
+          const gCols = grid[0].length;
+          const cx = Math.floor(gCols * 0.5);
+          const cy = Math.floor(gRows * 0.54);
+          const halfW = Math.max(10, Math.floor((gCols - 8) * 0.44));
+          const halfH = Math.max(6, Math.floor((gRows - 6) * 0.42));
+
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            const vx = (p.nx / Math.max(120, W * 0.45)) * 0.85;
+            const vy = (p.ny / Math.max(120, H * 0.45)) * 0.85;
+            const gp = toGridCoord(vx, vy, cx, cy, halfW, halfH, cam);
+            if (gp.col > 1 && gp.col < gCols - 2 && gp.row > 1 && gp.row < gRows - 2) {
+              const glyphSet = scene ? MELON_GLYPHS : NOODLE_GLYPHS;
+              const ch = glyphSet[i % glyphSet.length];
+              const col = scene
+                ? (i % 3 === 0 ? PALETTE.melon : i % 3 === 1 ? PALETTE.ice : PALETTE.green)
+                : (i % 3 === 0 ? PALETTE.red : i % 3 === 1 ? PALETTE.gold : PALETTE.cream);
+              grid[gp.row][gp.col] = { ch, color: col, fringe: i % 5 === 0 };
+            }
+          }
+
+          if (scene) {
+            putPriceTag(grid, cx, 1, "ฮวาแช", "15฿", PALETTE.melon);
+          } else {
+            putPriceTag(grid, Math.floor(gCols * 0.24), 1, "เล็ก", "15฿", PALETTE.gold);
+            putPriceTag(grid, Math.floor(gCols * 0.76), 1, "ใหญ่", "25฿", PALETTE.red);
+          }
+
+          renderCharacterGrid(grid, cellW, cellH, t);
+        } else {
+          const morphMix = 1 - Math.abs(morph * 2 - 1);
+          const grid = morph >= 0.5
+            ? buildHwachaeSceneGrid(cols, rows, t, cam, morphMix)
+            : buildTteokSceneGrid(cols, rows, t, cam, morphMix);
+          renderCharacterGrid(grid, cellW, cellH, t);
+        }
+
+        if (running) {
+          rafId = requestAnimationFrame(renderFrame);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function startLoop() {
+        if (!rafId) {
+          rafId = requestAnimationFrame(renderFrame);
+        }
+      }
+
+      // Pause automatically when tab/page is hidden on iPad to save battery and memory
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        } else if (running) {
+          lastCycleSwitch = performance.now();
+          startLoop();
+        }
+      });
+
+      // Touch / pointer drag & hover tilt support for iPad
+      box.addEventListener('pointerdown', e => {
+        isDragging = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+      });
+
+      box.addEventListener('pointermove', e => {
+        const rect = box.getBoundingClientRect();
+        if (isDragging) {
+          const dx = (e.clientX - lastPointerX) / Math.max(1, rect.width);
+          const dy = (e.clientY - lastPointerY) / Math.max(1, rect.height);
+          pointerTiltX = Math.max(-1, Math.min(1, pointerTiltX + dx * 2.4));
+          pointerTiltY = Math.max(-1, Math.min(1, pointerTiltY + dy * 2.4));
+          lastPointerX = e.clientX;
+          lastPointerY = e.clientY;
+        } else if (e.pointerType === 'mouse') {
+          pointerTiltX = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 1.2;
+          pointerTiltY = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 1.2;
+        }
+      });
+
+      const releasePointer = () => {
+        isDragging = false;
+        pointerTiltX *= 0.5;
+        pointerTiltY *= 0.5;
+      };
+      box.addEventListener('pointerup', releasePointer);
+      box.addEventListener('pointercancel', releasePointer);
+      box.addEventListener('pointerleave', () => {
+        if (!isDragging) {
+          pointerTiltX = 0;
+          pointerTiltY = 0;
+        }
+      });
+
+      // Custom FOOD IMG & DRINK IMG file uploaders with Object URL cleanup
+      ['food', 'drink'].forEach((id, n) => {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.style.display = 'none';
+        inp.id = 'upload' + n;
+        document.body.appendChild(inp);
+
+        inp.onchange = e => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          if (objectUrls[n]) {
+            URL.revokeObjectURL(objectUrls[n]);
+          }
+          const url = URL.createObjectURL(f);
+          objectUrls[n] = url;
+
+          const im = new Image();
+          im.onload = () => {
+            images[n] = im;
+            refreshTargets();
+            syncParticleTargets();
+            setScene(n, true);
+            lastCycleSwitch = performance.now();
+            statusEl.textContent = n ? 'DRINK IMG READY' : 'FOOD IMG READY';
+            startLoop();
+          };
+          im.src = url;
+          inp.value = '';
+        };
+      });
+
+      document.getElementById('loadFood').onclick = () => document.getElementById('upload0').click();
+      document.getElementById('loadDrink').onclick = () => document.getElementById('upload1').click();
+
+      document.getElementById('toggleScene').onclick = () => {
+        lastCycleSwitch = performance.now();
+        setScene(scene ? 0 : 1, true);
+        statusEl.textContent = scene ? 'MORPH -> DRINK (น้ำ)' : 'MORPH -> FOOD (ต๊อก)';
+        startLoop();
+      };
+
+      runBtn.onclick = () => {
+        running = !running;
+        if (running) {
+          autoCycle = true;
+          lastCycleSwitch = performance.now();
+          runBtn.textContent = '❚❚ PAUSE';
+          liveBadge.textContent = '● LIVE PREVIEW';
+          liveBadge.classList.remove('paused');
+          statusEl.textContent = 'RUNNING';
+          startLoop();
+        } else {
+          runBtn.textContent = '▶ RUN';
+          liveBadge.textContent = '❚❚ PAUSED';
+          liveBadge.classList.add('paused');
+          statusEl.textContent = 'PAUSED';
+        }
+      };
+
+      document.getElementById('reset').onclick = () => {
+        running = true;
+        autoCycle = true;
+        simTime = 0;
+        epoch = performance.now();
+        lastCycleSwitch = performance.now();
+        pointerTiltX = 0;
+        pointerTiltY = 0;
+        smoothTiltX = 0;
+        smoothTiltY = 0;
+        runBtn.textContent = '❚❚ PAUSE';
+        liveBadge.textContent = '● LIVE PREVIEW';
+        liveBadge.classList.remove('paused');
+        setScene(0, false);
+        statusEl.textContent = 'RESET COMPLETE';
+        startLoop();
+      };
+
+      window.addEventListener('keydown', e => {
+        if (e.key.toLowerCase() === 'f') document.getElementById('upload0').click();
+        if (e.key.toLowerCase() === 'd') document.getElementById('upload1').click();
+      });
+
+      showCode();
+      startLoop();
+<!-- ... existing code ... -->
