@@ -269,7 +269,7 @@
       // Scatter-and-reassemble morph state (0..1; 0 = settled, >0 = transitioning)
       let morphActive = false;
       let morphElapsed = 0;
-      const MORPH_DURATION = 1400; // ms
+      const MORPH_DURATION = 1650; // ms (smooth cross-dissolve + swirl morph)
       let morphFromScene = 0;
       let morphToScene = 0;
       let morphSwitched = false;
@@ -851,11 +851,10 @@
           const useDst = progress > 0.5;
           const ch = (progress > 0.3 && progress < 0.7) ? p.spark : (useDst ? p.dch : p.sch);
           const color = adjustSaturation(useDst ? p.dcolor : p.scolor, colorSaturation);
-          const fade = 1 - 0.35 * Math.sin(progress * Math.PI);
+          const fade = Math.sin(progress * Math.PI) * 0.85;
 
           ctx.globalAlpha = fade;
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = 0;
           ctx.fillStyle = color;
           ctx.fillText(ch, x, y);
         }
@@ -956,6 +955,29 @@
         if (morphActive) {
           if (running) morphElapsed += dt;
           const progress = Math.min(1, morphElapsed / MORPH_DURATION);
+          const easeP = smoothStep(progress);
+          const fromAlpha = Math.max(0, 1 - easeP * 1.45);
+          const toAlpha = Math.max(0, Math.min(1, (easeP - 0.25) / 0.75));
+          const slowZoom = 1.10 + 0.08 * Math.sin(simTime * 0.00055);
+          const panPxX = Math.sin(simTime * 0.00085) * 14 + smoothTiltX * 2.2;
+          const panPxY = Math.cos(simTime * 0.00072) * 9 + smoothTiltY * 1.6;
+
+          ctx.save();
+          ctx.translate(W * 0.5 + panPxX, H * 0.5 + panPxY);
+          ctx.scale(slowZoom, slowZoom);
+          ctx.translate(-W * 0.5, -H * 0.5);
+
+          if (fromAlpha > 0.01) {
+            const fromGrid = getSceneGrid(morphFromScene, cols, rows, simTime, cam);
+            renderGrid(fromGrid, fromAlpha);
+          }
+          if (toAlpha > 0.01) {
+            const toGrid = getSceneGrid(morphToScene, cols, rows, simTime, cam);
+            renderGrid(toGrid, toAlpha);
+          }
+          ctx.restore();
+
+          // Soft swirl particles bridging the two scenes
           renderMorphParticles(cols, rows, progress);
           if (progress >= 1) {
             morphActive = false;
@@ -1074,4 +1096,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v15.html.
+Displaying ascii_menu_art_renderer-v16.html.
