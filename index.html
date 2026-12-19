@@ -334,31 +334,31 @@
 
       const SCENE_CODE_SNIPPETS = {
         0: `<span class="tok-kw">MENU</span> = {
-    <span class="tok-str">"name"</span>: <span class="tok-str">"ต๊อกบกกี"</span>,
+    <span class="tok-str">"name"</span>: <span class="tok-str">"มาม่าต๊อกบกกี"</span>,
     <span class="tok-str">"sizes"</span>: {
-        <span class="tok-str">"เล็ก"</span>: <span class="tok-num">"15฿"</span>,
-        <span class="tok-str">"ใหญ่"</span>: <span class="tok-num">"25฿"</span>,
+        <span class="tok-str">"ถ้วยเล็ก"</span>: <span class="tok-num">"15฿"</span>,
+        <span class="tok-str">"ถ้วยใหญ่"</span>: <span class="tok-num">"25฿"</span>,
     },
-    <span class="tok-str">"available"</span>: <span class="tok-kw">True</span>,
+    <span class="tok-str">"toppings"</span>: {
+        <span class="tok-str">"เพิ่มชีส"</span>: <span class="tok-num">"+5฿"</span>,
+        <span class="tok-str">"เพิ่มสาหร่าย"</span>: <span class="tok-num">"+5฿"</span>,
+    },
 }
 
-<span class="tok-kw">def</span> <span class="tok-fn">get_price</span>(size):
-    <span class="tok-kw">return</span> MENU[<span class="tok-str">"sizes"</span>].get(size, <span class="tok-str">"15฿"</span>)
-
-<span class="tok-fn">print</span>(<span class="tok-str">f"{MENU['name']} · เล็ก {get_price('เล็ก')} / ใหญ่ {get_price('ใหญ่')}"</span>)`,
+<span class="tok-fn">print</span>(<span class="tok-str">"มาม่าต๊อกบกกี · เล็ก 15฿ / ใหญ่ 25฿"</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">"ท็อปปิ้ง: ชีส +5฿ · สาหร่าย +5฿"</span>)`,
         1: `<span class="tok-kw">MENU</span> = {
-    <span class="tok-str">"name"</span>: <span class="tok-str">"แตงโมฮวาแช"</span>,
-    <span class="tok-str">"sizes"</span>: {
-        <span class="tok-str">"เล็ก"</span>: <span class="tok-num">"15฿"</span>,
-        <span class="tok-str">"ใหญ่"</span>: <span class="tok-num">"25฿"</span>,
-    },
-    <span class="tok-str">"available"</span>: <span class="tok-kw">True</span>,
+    <span class="tok-str">"name"</span>: <span class="tok-str">"ซูบักฮาวาแช"</span>,
+    <span class="tok-str">"ingredients"</span>: [
+        <span class="tok-str">"แตงโม"</span>,
+        <span class="tok-str">"องุ่น"</span>,
+        <span class="tok-str">"ปีโป้"</span>,
+    ],
+    <span class="tok-str">"price"</span>: <span class="tok-num">"แก้วละ 15฿"</span>,
 }
 
-<span class="tok-kw">def</span> <span class="tok-fn">get_price</span>(size):
-    <span class="tok-kw">return</span> MENU[<span class="tok-str">"sizes"</span>].get(size, <span class="tok-str">"15฿"</span>)
-
-<span class="tok-fn">print</span>(<span class="tok-str">f"{MENU['name']} · เล็ก {get_price('เล็ก')} / ใหญ่ {get_price('ใหญ่')}"</span>)`
+<span class="tok-fn">print</span>(<span class="tok-str">"ซูบักฮาวาแช (แตงโม, องุ่น, ปีโป้)"</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">"ราคา: แก้วละ 15฿"</span>)`
       };
 
       // ============================================================
@@ -1073,4 +1073,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v9.html.
+Displaying ascii_menu_art_renderer-v10.html.
