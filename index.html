@@ -792,7 +792,7 @@
           }
         }
 
-        const count = Math.min(460, Math.max(srcCells.length, dstCells.length));
+        const count = Math.min(1400, Math.max(srcCells.length, dstCells.length));
         const cx = cols * 0.5;
         const cy = rows * 0.5;
         morphParticles = [];
@@ -801,9 +801,9 @@
           const s = srcCells[i % Math.max(1, srcCells.length)] || { c: cx, r: cy, ch: '*', color: PALETTE.gold };
           const d = dstCells[i % Math.max(1, dstCells.length)] || { c: cx, r: cy, ch: 'o', color: PALETTE.ice };
 
-          const angle = Math.atan2(s.r - cy, s.c - cx) + (Math.random() - 0.5) * 0.9;
-          const burstDist = 10 + Math.random() * 24;
-          const swirlAngle = angle + (Math.random() > 0.5 ? 1.15 : -1.15);
+          const angle = Math.atan2(s.r - cy, s.c - cx) + (Math.random() - 0.5) * 1.1;
+          const burstDist = 28 + Math.random() * 56;
+          const swirlAngle = angle + (Math.random() > 0.5 ? 1.45 : -1.45);
 
           morphParticles.push({
             sc: s.c, sr: s.r, sch: s.ch, scolor: s.color,
@@ -851,7 +851,8 @@
           const useDst = progress > 0.5;
           const ch = (progress > 0.3 && progress < 0.7) ? p.spark : (useDst ? p.dch : p.sch);
           const color = adjustSaturation(useDst ? p.dcolor : p.scolor, colorSaturation);
-          const fade = Math.sin(progress * Math.PI) * 0.85;
+          // Full opacity at start & end so it visibly breaks apart and clicks back into the new image
+          const fade = 1 - 0.18 * Math.sin(progress * Math.PI);
 
           ctx.globalAlpha = fade;
           ctx.shadowBlur = 0;
@@ -955,9 +956,6 @@
         if (morphActive) {
           if (running) morphElapsed += dt;
           const progress = Math.min(1, morphElapsed / MORPH_DURATION);
-          const easeP = smoothStep(progress);
-          const fromAlpha = Math.max(0, 1 - easeP * 1.45);
-          const toAlpha = Math.max(0, Math.min(1, (easeP - 0.25) / 0.75));
           const slowZoom = 1.10 + 0.08 * Math.sin(simTime * 0.00055);
           const panPxX = Math.sin(simTime * 0.00085) * 14 + smoothTiltX * 2.2;
           const panPxY = Math.cos(simTime * 0.00072) * 9 + smoothTiltY * 1.6;
@@ -966,19 +964,9 @@
           ctx.translate(W * 0.5 + panPxX, H * 0.5 + panPxY);
           ctx.scale(slowZoom, slowZoom);
           ctx.translate(-W * 0.5, -H * 0.5);
-
-          if (fromAlpha > 0.01) {
-            const fromGrid = getSceneGrid(morphFromScene, cols, rows, simTime, cam);
-            renderGrid(fromGrid, fromAlpha);
-          }
-          if (toAlpha > 0.01) {
-            const toGrid = getSceneGrid(morphToScene, cols, rows, simTime, cam);
-            renderGrid(toGrid, toAlpha);
-          }
+          renderMorphParticles(cols, rows, progress);
           ctx.restore();
 
-          // Soft swirl particles bridging the two scenes
-          renderMorphParticles(cols, rows, progress);
           if (progress >= 1) {
             morphActive = false;
             morphParticles = [];
@@ -1096,4 +1084,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v16.html.
+Displaying ascii_menu_art_renderer-v17.html.
