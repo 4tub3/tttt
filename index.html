@@ -147,8 +147,11 @@
         </button>
       </div>
 
-      <div id="codePanelBody" class="code-scroll max-h-32 overflow-auto p-3 text-[11px] leading-relaxed">
-        <pre id="activeCodeBlock" class="font-mono-code m-0 text-zinc-300"></pre>
+      <div id="codePanelBody" class="code-scroll max-h-32 overflow-hidden p-3 text-[11px] leading-relaxed">
+        <div id="codeMarquee" class="will-change-transform">
+          <pre id="activeCodeBlock" class="font-mono-code m-0 pb-6 text-zinc-300"></pre>
+          <pre id="activeCodeBlockClone" class="font-mono-code m-0 pb-6 text-zinc-300" aria-hidden="true"></pre>
+        </div>
       </div>
     </div>
 
@@ -243,6 +246,9 @@
       const panelToggleBtn = document.getElementById('panelToggleBtn');
       const codePanelBody = document.getElementById('codePanelBody');
       const activeCodeBlock = document.getElementById('activeCodeBlock');
+      const activeCodeBlockClone = document.getElementById('activeCodeBlockClone');
+      const codeMarquee = document.getElementById('codeMarquee');
+      let marqueeOffset = 0;
 
       let W = 452;
       let H = 368;
@@ -915,7 +921,9 @@
           btnScene1.className = 'min-h-[32px] rounded-none border border-[#69d8ff]/60 bg-[#69d8ff]/20 px-3 py-1 text-xs font-semibold text-[#69d8ff] transition active:scale-95';
           btnScene0.className = 'min-h-[32px] rounded-none border border-transparent px-3 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-200 active:scale-95';
         }
-        activeCodeBlock.innerHTML = SCENE_CODE_SNIPPETS[scene] || SCENE_CODE_SNIPPETS[0];
+        const snippet = SCENE_CODE_SNIPPETS[scene] || SCENE_CODE_SNIPPETS[0];
+        activeCodeBlock.innerHTML = snippet;
+        activeCodeBlockClone.innerHTML = snippet;
       }
 
       function frame(now) {
@@ -925,10 +933,10 @@
         if (running) {
           simTime += dt;
           if (!codePanelBody.classList.contains('hidden')) {
-            const maxScroll = codePanelBody.scrollHeight - codePanelBody.clientHeight;
-            if (maxScroll > 0) {
-              const scrollCycle = (simTime * 0.022) % (maxScroll + 40);
-              codePanelBody.scrollTop = Math.min(maxScroll, scrollCycle);
+            const singleH = activeCodeBlock.offsetHeight;
+            if (singleH > 0) {
+              marqueeOffset = (marqueeOffset + dt * 0.028) % singleH;
+              codeMarquee.style.transform = `translateY(${-marqueeOffset}px)`;
             }
           }
           if (autoCycle && !morphActive && now - lastCycleSwitch > 8400) {
@@ -1065,4 +1073,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v8.html.
+Displaying ascii_menu_art_renderer-v9.html.
