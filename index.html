@@ -327,44 +327,32 @@
       ];
 
       const SCENE_CODE_SNIPPETS = {
-        0: `<span class="tok-kw">COLS</span> = <span class="tok-num">200</span>
-<span class="tok-kw">SATURATION</span> = <span class="tok-num">1.15</span>
-<span class="tok-kw">PALETTE</span> = {
-    <span class="tok-str">"red"</span>: <span class="tok-str">"#ff4b38"</span>,
-    <span class="tok-str">"gold"</span>: <span class="tok-str">"#ffbd36"</span>,
-    <span class="tok-str">"cream"</span>: <span class="tok-str">"#f5f5f5"</span>,
+        0: `<span class="tok-kw">MENU</span> = {
+    <span class="tok-str">"name"</span>: <span class="tok-str">"ต๊อกบกกี"</span>,
+    <span class="tok-str">"sizes"</span>: {
+        <span class="tok-str">"เล็ก"</span>: <span class="tok-num">"15฿"</span>,
+        <span class="tok-str">"ใหญ่"</span>: <span class="tok-num">"25฿"</span>,
+    },
+    <span class="tok-str">"available"</span>: <span class="tok-kw">True</span>,
 }
-<span class="tok-kw">GLYPHS</span> = [<span class="tok-str">"#"</span>, <span class="tok-str">"*"</span>, <span class="tok-str">"+"</span>, <span class="tok-str">"o"</span>, <span class="tok-str">"~"</span>, <span class="tok-str">"-"</span>, <span class="tok-str">"|"</span>, <span class="tok-str">"/"</span>, <span class="tok-str">"\\"</span>]
-<span class="tok-kw">def</span> <span class="tok-fn">compute_sobel_edges</span>(lum, w, h):
-    gx = -lum[y-1, x-1] + lum[y-1, x+1]
-    gy = -lum[y-1, x-1] - <span class="tok-num">2</span>*lum[y-1, x]
-    <span class="tok-kw">return</span> hypot(gx, gy) / <span class="tok-num">4.0</span>
 
-<span class="tok-kw">def</span> <span class="tok-fn">render_frame</span>(grid, t, cam):
-    draw_stars(grid, count=<span class="tok-num">84</span>, parallax=cam)
-    draw_steam(grid, wisps=<span class="tok-num">5</span>, phase=t)
-    draw_bowl(grid, noodles=<span class="tok-str">"~"</span>, tteok=<span class="tok-str">"o"</span>)
-    scale = <span class="tok-num">1.12</span> + <span class="tok-num">0.12</span> * sin(t * <span class="tok-num">0.0005</span>)
-    <span class="tok-kw">return</span> apply_zoom(grid, scale)`,
-        1: `<span class="tok-kw">COLS</span> = <span class="tok-num">200</span>
-<span class="tok-kw">SATURATION</span> = <span class="tok-num">1.15</span>
-<span class="tok-kw">PALETTE</span> = {
-    <span class="tok-str">"melon"</span>: <span class="tok-str">"#ff6b81"</span>,
-    <span class="tok-str">"ice"</span>: <span class="tok-str">"#69d8ff"</span>,
-    <span class="tok-str">"green"</span>: <span class="tok-str">"#4cd964"</span>,
+<span class="tok-kw">def</span> <span class="tok-fn">get_price</span>(size):
+    <span class="tok-kw">return</span> MENU[<span class="tok-str">"sizes"</span>].get(size, <span class="tok-str">"15฿"</span>)
+
+<span class="tok-fn">print</span>(<span class="tok-str">f"{MENU['name']} · เล็ก {get_price('เล็ก')} / ใหญ่ {get_price('ใหญ่')}"</span>)`,
+        1: `<span class="tok-kw">MENU</span> = {
+    <span class="tok-str">"name"</span>: <span class="tok-str">"แตงโมฮวาแช"</span>,
+    <span class="tok-str">"sizes"</span>: {
+        <span class="tok-str">"เล็ก"</span>: <span class="tok-num">"15฿"</span>,
+        <span class="tok-str">"ใหญ่"</span>: <span class="tok-num">"25฿"</span>,
+    },
+    <span class="tok-str">"available"</span>: <span class="tok-kw">True</span>,
 }
-<span class="tok-kw">GLYPHS</span> = [<span class="tok-str">"o"</span>, <span class="tok-str">"*"</span>, <span class="tok-str">"+"</span>, <span class="tok-str">"#"</span>, <span class="tok-str">"~"</span>, <span class="tok-str">"."</span>, <span class="tok-str">":"</span>, <span class="tok-str">"/"</span>, <span class="tok-str">"\\"</span>]
-<span class="tok-kw">def</span> <span class="tok-fn">compute_sobel_edges</span>(lum, w, h):
-    gx = -lum[y-1, x-1] + lum[y-1, x+1]
-    gy = -lum[y-1, x-1] - <span class="tok-num">2</span>*lum[y-1, x]
-    <span class="tok-kw">return</span> hypot(gx, gy) / <span class="tok-num">4.0</span>
 
-<span class="tok-kw">def</span> <span class="tok-fn">render_frame</span>(grid, t, cam):
-    draw_stars(grid, count=<span class="tok-num">84</span>, parallax=cam)
-    draw_bubbles(grid, soda=<span class="tok-str">"o"</span>, phase=t)
-    draw_bowl(grid, rind=<span class="tok-str">"="</span>, ice=<span class="tok-str">"#"</span>)
-    scale = <span class="tok-num">1.12</span> + <span class="tok-num">0.12</span> * sin(t * <span class="tok-num">0.0005</span>)
-    <span class="tok-kw">return</span> apply_zoom(grid, scale)`
+<span class="tok-kw">def</span> <span class="tok-fn">get_price</span>(size):
+    <span class="tok-kw">return</span> MENU[<span class="tok-str">"sizes"</span>].get(size, <span class="tok-str">"15฿"</span>)
+
+<span class="tok-fn">print</span>(<span class="tok-str">f"{MENU['name']} · เล็ก {get_price('เล็ก')} / ใหญ่ {get_price('ใหญ่')}"</span>)`
       };
 
       // ============================================================
@@ -1077,4 +1065,4 @@
   </script>
 </body>
 </html>
-Displaying ascii_menu_art_renderer-v7.html.
+Displaying ascii_menu_art_renderer-v8.html.
